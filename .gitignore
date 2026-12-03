@@ -1,0 +1,5 @@
+node_modules/
+.env
+server/storage-private/
+mobile/.expo/
+mobile/scripts/.cache/

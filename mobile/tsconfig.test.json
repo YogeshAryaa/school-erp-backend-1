@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "jsx": "react-jsx",
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "react": ["tests/stubs/any.cjs"],
+      "react/jsx-runtime": ["tests/stubs/any.cjs"],
+      "react-native": ["tests/stubs/any.cjs"],
+      "@expo/vector-icons": ["tests/stubs/any.cjs"],
+      "@react-navigation/native": ["tests/stubs/any.cjs"],
+      "@react-navigation/native-stack": ["tests/stubs/any.cjs"],
+      "@react-navigation/bottom-tabs": ["tests/stubs/any.cjs"],
+      "react-native-safe-area-context": ["tests/stubs/any.cjs"],
+      "react-native-screens": ["tests/stubs/any.cjs"],
+      "expo-secure-store": ["tests/stubs/any.cjs"],
+      "expo-document-picker": ["tests/stubs/any.cjs"],
+      "expo-sharing": ["tests/stubs/any.cjs"],
+      "expo-file-system": ["tests/stubs/any.cjs"],
+      "expo-web-browser": ["tests/stubs/any.cjs"],
+      "expo-status-bar": ["tests/stubs/any.cjs"]
+    }
+  },
+  "include": ["src", "tests"]
+}

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "School ERP",
+    "slug": "school-erp-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "schoolerp",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.example.schoolerp" },
+    "android": { "package": "com.example.schoolerp" },
+    "extra": { "apiUrl": "http://localhost:4000/api/v1", "defaultSchoolCode": "demo" }
+  }
+}

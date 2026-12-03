@@ -1,0 +1,14 @@
+{
+  "name": "school-erp-fullstack",
+  "private": true,
+  "description": "School ERP: Node/Express/MongoDB backend (server/) and Expo React Native app (mobile/)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix mobile install",
+    "server:seed": "npm --prefix server run seed",
+    "server:dev": "npm --prefix server run dev",
+    "mobile:start": "npm --prefix mobile run start",
+    "test:server": "npm --prefix server test",
+    "test:mobile": "npm --prefix mobile test",
+    "typecheck:mobile": "npm --prefix mobile run typecheck"
+  }
+}

@@ -1,0 +1,23 @@
+import { Router } from 'express';
+import { validateRequest as v } from '../../middleware/validateRequest.js';
+import { guard, handler } from '../../shared/http.js';
+import { docGuard, upload, uploadHandler, listHandler } from '../documents/routes.js';
+import { ownerUploadBody } from '../documents/validation.js';
+import * as s from './service.js';
+import * as val from './validation.js';
+
+const r = Router();
+const id = { params: val.idParams };
+r.get('/', ...guard('admissions.read'), v({ query: val.listQuery }), handler(({ schoolId, query }) => s.listApplications(schoolId, query)));
+r.post('/', ...guard('admissions.create'), v({ body: val.createBody }), handler(({ schoolId, actorId, body, ctx }) => s.createApplication(schoolId, actorId, body, ctx), { status: 201 }));
+r.get('/:id', ...guard('admissions.read'), v(id), handler(({ schoolId, params }) => s.getApplication(schoolId, params.id)));
+r.patch('/:id', ...guard('admissions.update'), v({ ...id, body: val.updateBody }), handler(({ schoolId, actorId, params, body, ctx }) => s.updateApplication(schoolId, actorId, params.id, body, ctx)));
+r.post('/:id/review', ...guard('admissions.review'), v(id), handler(({ schoolId, actorId, params, ctx }) => s.startReview(schoolId, actorId, params.id, ctx)));
+r.post('/:id/request-documents', ...guard('admissions.review'), v({ ...id, body: val.requestDocsBody }), handler(({ schoolId, actorId, params, body, ctx }) => s.requestDocuments(schoolId, actorId, params.id, body, ctx)));
+r.post('/:id/accept', ...guard('admissions.accept'), v(id), handler(({ schoolId, actorId, params, ctx }) => s.accept(schoolId, actorId, params.id, ctx)));
+r.post('/:id/reject', ...guard('admissions.reject'), v({ ...id, body: val.reasonBody }), handler(({ schoolId, actorId, params, body, ctx }) => s.reject(schoolId, actorId, params.id, body, ctx)));
+r.post('/:id/withdraw', ...guard('admissions.update'), v({ ...id, body: val.reasonBody }), handler(({ schoolId, actorId, params, body, ctx }) => s.withdraw(schoolId, actorId, params.id, body, ctx)));
+r.post('/:id/enroll', ...guard('admissions.enroll'), v({ ...id, body: val.enrollBody }), handler(({ schoolId, actorId, params, body, ctx }) => s.enroll(schoolId, actorId, params.id, body, ctx), { status: 201 }));
+r.get('/:id/documents', ...docGuard, v(id), listHandler('admission'));
+r.post('/:id/documents', ...docGuard, upload.single('file'), v({ ...id, body: ownerUploadBody }), uploadHandler('admission'));
+export default r;
