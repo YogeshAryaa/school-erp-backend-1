@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { asyncHandler } from '../../shared/utils/asyncHandler.js';
+import { ok } from '../../shared/utils/response.js';
+import { auditContext } from '../../middleware/requestContext.js';
+import { validateRequest as v } from '../../middleware/validateRequest.js';
+import { guard, handler } from '../../shared/http.js';
+import { idParams, listQueryShape } from '../../shared/validation/common.js';
+import { upload } from '../documents/routes.js';
+import * as s from './service.js';
+
+const typeBody = z.object({ importType: z.enum(['library_books', 'inventory_items', 'students', 'staff', 'guardians']) }).strict();
+const listQ = z.object({ ...listQueryShape, status: z.enum(['uploaded', 'ready', 'processing', 'completed', 'failed', 'cancelled']).optional(), importType: z.string().max(30).optional() }).strict();
+export const importsRouter = Router();
+const r = importsRouter;
+r.get('/', ...guard('imports.read'), v({ query: listQ }), handler(({ schoolId, actorId, query }) => s.listMine(schoolId, actorId, query)));
+r.get('/templates/:importType', ...guard('imports.create'), v({ params: typeBody }), handler(({ access, params }) => s.templateFor(params.importType, access)));
+r.post('/', ...guard('imports.create'), upload.single('file'), v({ body: typeBody }), asyncHandler(async (req, res) => { const { data } = await s.createImport(req.schoolId, req.auth.userId, req.access, req.body.importType, req.file, auditContext(req)); return ok(res, data, { status: 201 }); }));
+r.get('/:id', ...guard('imports.read'), v({ params: idParams }), handler(({ schoolId, actorId, params }) => s.getImport(schoolId, actorId, params.id)));
+r.post('/:id/validate', ...guard('imports.validate'), v({ params: idParams }), handler(({ schoolId, actorId, access, params, ctx }) => s.validateImport(schoolId, actorId, access, params.id, ctx)));
+r.post('/:id/commit', ...guard('imports.commit'), v({ params: idParams }), handler(({ schoolId, actorId, access, params, ctx }) => s.commitImport(schoolId, actorId, access, params.id, ctx)));
+r.post('/:id/cancel', ...guard('imports.create'), v({ params: idParams }), handler(({ schoolId, actorId, params, ctx }) => s.cancelImport(schoolId, actorId, params.id, ctx)));

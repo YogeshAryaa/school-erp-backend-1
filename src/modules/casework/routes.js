@@ -1,0 +1,54 @@
+import { Router } from 'express';
+import { asyncHandler } from '../../shared/utils/asyncHandler.js';
+import { ok } from '../../shared/utils/response.js';
+import { auditContext } from '../../middleware/requestContext.js';
+import { validateRequest as v } from '../../middleware/validateRequest.js';
+import { guard, handler, pdfHandler } from '../../shared/http.js';
+import { upload } from '../documents/routes.js';
+import * as cert from './certificate.service.js';
+import * as print from '../printables/service.js';
+import * as crm from './crm.service.js';
+import * as gr from './grievance.service.js';
+import * as val from './validation.js';
+
+const id = { params: val.idParams };
+export const certificatesRouter = Router();
+const c = certificatesRouter;
+c.get('/', ...guard('certificates.read'), v({ query: val.certList }), handler(({ schoolId, query }) => cert.listCertificates(schoolId, query)));
+c.post('/', ...guard('certificates.request'), v({ body: val.certRequest }), handler(({ schoolId, actorId, body, ctx }) => cert.requestCertificate(schoolId, actorId, body, ctx), { status: 201 }));
+c.get('/:id/pdf', ...guard('certificates.read'), v(id), pdfHandler(({ schoolId, params }) => print.certificatePdfForStaff(schoolId, params.id)));
+c.get('/:id', ...guard('certificates.read'), v(id), handler(({ schoolId, params }) => cert.getCertificate(schoolId, params.id)));
+c.post('/:id/approve', ...guard('certificates.approve'), v(id), handler(({ schoolId, actorId, params, ctx }) => cert.approveCertificate(schoolId, actorId, params.id, ctx)));
+c.post('/:id/reject', ...guard('certificates.approve'), v({ ...id, body: val.reasonBody }), handler(({ schoolId, actorId, params, body, ctx }) => cert.rejectCertificate(schoolId, actorId, params.id, body, ctx)));
+c.post('/:id/issue', ...guard('certificates.issue'), v(id), handler(({ schoolId, actorId, params, ctx }) => cert.issueCertificate(schoolId, actorId, params.id, ctx)));
+c.post('/:id/cancel', ...guard('certificates.request'), v(id), handler(({ schoolId, actorId, params, ctx }) => cert.cancelCertificate(schoolId, actorId, params.id, ctx)));
+c.post('/:id/revoke', ...guard('certificates.revoke'), v({ ...id, body: val.reasonBody }), handler(({ schoolId, actorId, params, body, ctx }) => cert.revokeCertificate(schoolId, actorId, params.id, body, ctx)));
+/** Public: anyone holding the printed code can check a certificate is genuine. */
+export const certificateVerifyRouter = Router();
+certificateVerifyRouter.get('/:code', v({ params: val.verifyParams }), asyncHandler(async (req, res) => { const { data } = await cert.verifyCertificate(req.params.code); return ok(res, data); }));
+
+export const enquiriesRouter = Router();
+const e = enquiriesRouter;
+e.get('/', ...guard('admissions.enquiries.read'), v({ query: val.enquiryList }), handler(({ schoolId, query }) => crm.listEnquiries(schoolId, query)));
+e.get('/follow-ups/due', ...guard('admissions.enquiries.read'), handler(({ schoolId, actorId }) => crm.dueFollowUps(schoolId, actorId)));
+e.post('/', ...guard('admissions.enquiries.create'), v({ body: val.enquiryBody }), handler(({ schoolId, actorId, body, ctx }) => crm.createEnquiry(schoolId, actorId, body, ctx), { status: 201 }));
+e.get('/:id', ...guard('admissions.enquiries.read'), v(id), handler(({ schoolId, params }) => crm.getEnquiry(schoolId, params.id)));
+e.patch('/:id', ...guard('admissions.enquiries.update'), v({ ...id, body: val.enquiryUpdate }), handler(({ schoolId, actorId, params, body, ctx }) => crm.updateEnquiry(schoolId, actorId, params.id, body, ctx)));
+e.post('/:id/status', ...guard('admissions.enquiries.update'), v({ ...id, body: val.enquiryStatus }), handler(({ schoolId, actorId, params, body, ctx }) => crm.setStatus(schoolId, actorId, params.id, body, ctx)));
+e.post('/:id/follow-ups', ...guard('admissions.enquiries.update'), v({ ...id, body: val.followUpBody }), handler(({ schoolId, actorId, params, body, ctx }) => crm.addFollowUp(schoolId, actorId, params.id, body, ctx), { status: 201 }));
+e.post('/:id/follow-ups/:followUpId/done', ...guard('admissions.enquiries.update'), v({ params: val.followUpParams }), handler(({ schoolId, actorId, params }) => crm.doneFollowUp(schoolId, actorId, params.id, params.followUpId)));
+e.post('/:id/convert', ...guard('admissions.enquiries.convert', 'admissions.create'), v({ ...id, body: val.convertBody }), handler(({ schoolId, actorId, params, body, ctx }) => crm.convertEnquiry(schoolId, actorId, params.id, body, ctx), { status: 201 }));
+
+export const complaintsRouter = Router();
+const k = complaintsRouter;
+k.get('/', ...guard('grievances.read'), v({ query: val.complaintList }), handler(({ schoolId, actorId, query }) => gr.list(schoolId, actorId, query)));
+k.get('/mine', ...guard('grievances.report'), handler(({ schoolId, actorId }) => gr.mine(schoolId, actorId)));
+k.post('/', ...guard('grievances.report'), v({ body: val.complaintBody }), handler(({ schoolId, actorId, body, ctx }) => gr.raise(schoolId, actorId, body, ctx), { status: 201 }));
+k.get('/:id', ...guard('grievances.report'), v(id), handler(({ schoolId, access, actorId, params, ctx }) => gr.get(schoolId, access, actorId, params.id, ctx)));
+k.post('/:id/triage', ...guard('grievances.triage'), v({ ...id, body: val.triageBody }), handler(({ schoolId, access, actorId, params, body, ctx }) => gr.triage(schoolId, access, actorId, params.id, body, ctx)));
+k.post('/:id/start', ...guard('grievances.report'), v(id), handler(({ schoolId, access, actorId, params, ctx }) => gr.start(schoolId, access, actorId, params.id, ctx)));
+k.post('/:id/escalate', ...guard('grievances.report'), v({ ...id, body: val.escalateBody }), handler(({ schoolId, access, actorId, params, body, ctx }) => gr.escalate(schoolId, access, actorId, params.id, body, ctx)));
+k.post('/:id/resolve', ...guard('grievances.report'), v({ ...id, body: val.resolveBody }), handler(({ schoolId, access, actorId, params, body, ctx }) => gr.resolve(schoolId, access, actorId, params.id, body, ctx)));
+k.post('/:id/close', ...guard('grievances.triage'), v(id), handler(({ schoolId, access, actorId, params, ctx }) => gr.close(schoolId, access, actorId, params.id, ctx)));
+k.post('/:id/evidence', ...guard('grievances.report'), upload.single('file'), v(id), asyncHandler(async (req, res) => { const { data } = await gr.uploadEvidence(req.schoolId, req.access, req.auth.userId, req.params.id, req.file, auditContext(req)); return ok(res, data, { status: 201 }); }));
+k.post('/:id/evidence/:docId/download-link', ...guard('grievances.report'), v({ params: val.docParams }), handler(({ schoolId, access, actorId, params, ctx }) => gr.evidenceLink(schoolId, access, actorId, params.id, params.docId, ctx)));

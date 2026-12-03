@@ -1,0 +1,24 @@
+import { z } from 'zod';
+import { dateOnly, objectId, listQueryShape, idParams, phone } from '../../shared/validation/common.js';
+import { createBody as admissionBody } from '../admissions/validation.js';
+
+const reason = z.string().trim().min(5).max(500);
+export const certRequest = z.object({ studentId: objectId, certificateType: z.enum(['bonafide', 'character', 'transfer', 'study']), purpose: z.string().trim().max(200).optional() }).strict();
+export const portalCertRequest = certRequest.omit({ studentId: true }).strict();
+export const certList = z.object({ ...listQueryShape, status: z.enum(['requested', 'approved', 'issued', 'rejected', 'cancelled', 'revoked']).optional(), studentId: objectId.optional(), certificateType: z.string().max(20).optional() }).strict();
+export const reasonBody = z.object({ reason }).strict();
+export const verifyParams = z.object({ code: z.string().regex(/^[A-Za-z0-9]{10}$/) }).strict();
+export const enquiryBody = z.object({ parentName: z.string().trim().min(2).max(100), phone, email: z.string().trim().toLowerCase().email().max(254).optional(), childName: z.string().trim().min(2).max(100), childDob: dateOnly.optional(), classApplyingForId: objectId.optional(), source: z.enum(['walk_in', 'phone', 'website', 'referral', 'campaign', 'other']).optional(), notes: z.string().trim().max(1000).optional(), assignedTo: objectId.optional() }).strict();
+export const enquiryUpdate = z.object({ parentName: z.string().trim().min(2).max(100).optional(), phone: phone.optional(), email: z.string().trim().toLowerCase().email().max(254).optional(), notes: z.string().trim().max(1000).optional(), assignedTo: objectId.optional(), classApplyingForId: objectId.optional() }).strict().refine((v) => Object.keys(v).length > 0, 'Provide at least one field');
+export const enquiryList = z.object({ ...listQueryShape, status: z.enum(['new', 'contacted', 'visit_scheduled', 'visited', 'application_started', 'converted', 'lost']).optional(), source: z.string().max(20).optional(), assignedTo: objectId.optional() }).strict();
+export const enquiryStatus = z.object({ status: z.enum(['contacted', 'visit_scheduled', 'visited', 'application_started', 'lost']), reason: z.string().trim().max(300).optional() }).strict().refine((v) => v.status !== 'lost' || v.reason, 'Say why the enquiry was lost');
+export const followUpBody = z.object({ dueAt: z.coerce.date(), note: z.string().trim().min(3).max(300) }).strict();
+export const followUpParams = z.object({ id: objectId, followUpId: objectId }).strict();
+export const convertBody = admissionBody;
+export const complaintBody = z.object({ category: z.enum(['harassment', 'safeguarding', 'discrimination', 'misconduct', 'workplace', 'financial', 'other']), restrictedDescription: z.string().trim().min(20).max(5000), subjectStaffIds: z.array(objectId).max(10).optional(), anonymous: z.boolean().optional() }).strict();
+export const complaintList = z.object({ ...listQueryShape, status: z.enum(['received', 'triaged', 'investigating', 'escalated', 'resolved', 'closed']).optional(), category: z.string().max(20).optional() }).strict();
+export const triageBody = z.object({ assignedInvestigatorStaffId: objectId, priority: z.enum(['normal', 'high', 'urgent']).default('normal') }).strict();
+export const escalateBody = z.object({ reason }).strict();
+export const resolveBody = z.object({ restrictedResolution: z.string().trim().min(20).max(4000) }).strict();
+export const docParams = z.object({ id: objectId, docId: objectId }).strict();
+export { idParams };

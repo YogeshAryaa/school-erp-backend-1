@@ -1,0 +1,28 @@
+import { z } from 'zod';
+import { dateOnly, objectId, listQueryShape, idParams, phone } from '../../shared/validation/common.js';
+import { EMPLOYMENT_TYPES } from '../staff/model.js';
+
+const name = z.string().trim().min(1).max(60); const note = z.string().trim().min(3).max(500);
+export const vacancyBody = z.object({ title: z.string().trim().min(3).max(120), departmentId: objectId.optional(), jobRoleId: objectId, openings: z.number().int().min(1).max(100), description: z.string().trim().max(3000).optional(), requirements: z.string().trim().max(2000).optional(), closesOn: dateOnly.optional() }).strict();
+export const vacancyUpdate = z.object({ title: z.string().trim().min(3).max(120).optional(), openings: z.number().int().min(1).max(100).optional(), description: z.string().trim().max(3000).optional(), requirements: z.string().trim().max(2000).optional(), closesOn: dateOnly.optional() }).strict().refine((v) => Object.keys(v).length > 0, 'Provide at least one field');
+export const vacancyList = z.object({ ...listQueryShape, status: z.enum(['draft', 'open', 'closed', 'filled']).optional() }).strict();
+export const applicationBody = z.object({ vacancyId: objectId, candidate: z.object({ firstName: name, lastName: name, email: z.string().trim().toLowerCase().email().max(254).optional(), phone: phone.optional(), qualifications: z.string().trim().max(500).optional(), experienceYears: z.number().min(0).max(60).optional() }).strict() }).strict();
+export const applicationList = z.object({ ...listQueryShape, vacancyId: objectId.optional(), status: z.enum(['received', 'screening', 'interview', 'offered', 'hired', 'rejected', 'withdrawn']).optional() }).strict();
+export const interviewBody = z.object({ scheduledAt: z.coerce.date(), mode: z.enum(['in_person', 'phone', 'video']), panelStaffIds: z.array(objectId).min(1).max(6) }).strict();
+export const interviewResult = z.object({ result: z.enum(['recommend', 'hold', 'reject']), notes: z.string().trim().min(3).max(1000) }).strict();
+export const interviewParams = z.object({ id: objectId, interviewId: objectId }).strict();
+export const reasonBody = z.object({ reason: note }).strict();
+export const hireBody = z.object({ joiningDate: dateOnly, employmentType: z.enum(EMPLOYMENT_TYPES), employeeCode: z.string().trim().regex(/^[A-Za-z0-9_-]{2,20}$/).optional(), dateOfBirth: dateOnly.optional() }).strict();
+export const onboardingBody = z.object({ assignedTo: objectId.optional(), dueDate: dateOnly.optional() }).strict();
+export const itemParams = z.object({ id: objectId, code: z.string().regex(/^[a-z_]{2,30}$/) }).strict();
+export const itemBody = z.object({ done: z.boolean() }).strict();
+export const blockBody = z.object({ reason: note }).strict();
+export const exitBody = z.object({ exitType: z.enum(['resignation', 'termination', 'retirement', 'contract_end', 'other']), effectiveDate: dateOnly, restrictedReason: z.string().trim().max(1000).optional() }).strict();
+export const clearBody = z.object({ cleared: z.boolean(), note: z.string().trim().max(300).optional() }).strict();
+export const exitList = z.object({ ...listQueryShape, status: z.enum(['initiated', 'clearancePending', 'approved', 'completed', 'cancelled']).optional() }).strict();
+export const reviewBody = z.object({ staffId: objectId, reviewPeriod: z.string().trim().min(4).max(30), goals: z.array(z.object({ title: z.string().trim().min(2).max(150), outcome: z.string().trim().max(300).optional() }).strict()).max(10).optional(), feedback: z.string().trim().max(3000).optional(), trainingNeeds: z.string().trim().max(500).optional() }).strict();
+export const reviewUpdate = z.object({ goals: z.array(z.object({ title: z.string().trim().min(2).max(150), outcome: z.string().trim().max(300).optional() }).strict()).max(10).optional(), feedback: z.string().trim().max(3000).optional(), trainingNeeds: z.string().trim().max(500).optional() }).strict().refine((v) => Object.keys(v).length > 0, 'Provide at least one field');
+export const reviewList = z.object({ ...listQueryShape, staffId: objectId.optional(), status: z.enum(['draft', 'submitted', 'acknowledged']).optional() }).strict();
+export const trainingBody = z.object({ staffId: objectId, courseName: z.string().trim().min(2).max(120), provider: z.string().trim().max(100).optional(), completedAt: dateOnly, expiresAt: dateOnly.optional(), notes: z.string().trim().max(300).optional() }).strict().refine((v) => !v.expiresAt || v.expiresAt >= v.completedAt, 'expiresAt must not be before completedAt');
+export const trainingList = z.object({ ...listQueryShape, staffId: objectId.optional(), expiring: z.enum(['true']).optional() }).strict();
+export { idParams };
