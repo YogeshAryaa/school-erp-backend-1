@@ -1,0 +1,32 @@
+import { Router } from 'express';
+import { asyncHandler } from '../../shared/utils/asyncHandler.js';
+import { ok } from '../../shared/utils/response.js';
+import { auditContext } from '../../middleware/requestContext.js';
+import { validateRequest as v } from '../../middleware/validateRequest.js';
+import { guard, handler } from '../../shared/http.js';
+import { upload } from '../documents/routes.js';
+import * as s from './service.js';
+import * as val from './validation.js';
+
+const id = { params: val.idParams };
+export const reimbursementsRouter = Router();
+const r = reimbursementsRouter;
+r.get('/', ...guard('reimbursements.read'), v({ query: val.claimList }), handler(({ schoolId, grants, query }) => s.listReimbursements(schoolId, grants, query)));
+r.get('/mine', ...guard('reimbursements.create'), handler(({ schoolId, actorId }) => s.myReimbursements(schoolId, actorId)));
+r.post('/', ...guard('reimbursements.create'), v({ body: val.reimbursementBody }), handler(({ schoolId, actorId, body, ctx }) => s.submitReimbursement(schoolId, actorId, body, ctx), { status: 201 }));
+r.get('/:id', ...guard('reimbursements.read'), v(id), handler(({ schoolId, grants, params }) => s.getReimbursement(schoolId, grants, params.id)));
+r.post('/:id/approve', ...guard('reimbursements.approve'), v(id), handler(({ schoolId, grants, actorId, params, ctx }) => s.approveReimbursement(schoolId, grants, actorId, params.id, ctx)));
+r.post('/:id/reject', ...guard('reimbursements.approve'), v({ ...id, body: val.rejectBody }), handler(({ schoolId, grants, actorId, params, body, ctx }) => s.rejectReimbursement(schoolId, grants, actorId, params.id, body, ctx)));
+r.post('/:id/mark-paid', ...guard('reimbursements.mark_paid'), v({ ...id, body: val.paidBody }), handler(({ schoolId, grants, actorId, params, body, ctx }) => s.payReimbursement(schoolId, grants, actorId, params.id, body, ctx)));
+r.post('/:id/cancel', ...guard('reimbursements.create'), v(id), handler(({ schoolId, actorId, params, ctx }) => s.cancelReimbursement(schoolId, actorId, params.id, ctx)));
+r.post('/:id/receipt', ...guard('reimbursements.create'), upload.single('file'), v(id), asyncHandler(async (req, res) => { const { data } = await s.uploadReceipt(req.schoolId, req.auth.userId, req.params.id, req.file, auditContext(req)); return ok(res, data, { status: 201 }); }));
+
+export const expensesRouter = Router();
+const e = expensesRouter;
+e.get('/', ...guard('expenses.read'), v({ query: val.claimList }), handler(({ schoolId, query }) => s.listExpenses(schoolId, query)));
+e.post('/', ...guard('expenses.create'), v({ body: val.expenseBody }), handler(({ schoolId, actorId, body, ctx }) => s.submitExpense(schoolId, actorId, body, ctx), { status: 201 }));
+e.get('/:id', ...guard('expenses.read'), v(id), handler(({ schoolId, params }) => s.getExpense(schoolId, params.id)));
+e.post('/:id/approve', ...guard('expenses.approve'), v(id), handler(({ schoolId, actorId, params, ctx }) => s.approveExpense(schoolId, actorId, params.id, ctx)));
+e.post('/:id/reject', ...guard('expenses.approve'), v({ ...id, body: val.rejectBody }), handler(({ schoolId, actorId, params, body, ctx }) => s.rejectExpense(schoolId, actorId, params.id, body, ctx)));
+e.post('/:id/pay', ...guard('expenses.pay'), v({ ...id, body: val.paidBody }), handler(({ schoolId, actorId, params, body, ctx }) => s.payExpense(schoolId, actorId, params.id, body, ctx)));
+e.post('/:id/cancel', ...guard('expenses.create'), v(id), handler(({ schoolId, actorId, params, ctx }) => s.cancelExpense(schoolId, actorId, params.id, ctx)));

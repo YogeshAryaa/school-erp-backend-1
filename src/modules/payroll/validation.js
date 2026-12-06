@@ -1,0 +1,21 @@
+import { z } from 'zod';
+import { dateOnly, objectId, listQueryShape, idParams } from '../../shared/validation/common.js';
+
+const minor = z.number().int().min(0).max(100_000_000_00);
+const code = z.string().trim().regex(/^[A-Za-z0-9_]{2,20}$/, 'Letters, digits and _ (2-20)');
+const comp = z.object({ code, name: z.string().trim().min(2).max(60), type: z.enum(['earning', 'deduction']), calc: z.enum(['basic', 'fixed', 'percent_of_basic']), amountMinor: minor.optional(), percentBp: z.number().int().min(0).max(100000).optional() }).strict();
+export const planBody = z.object({ name: z.string().trim().min(3).max(80), components: z.array(comp).min(1).max(30), overtimeRateMinorPerHour: minor.optional(), effectiveFrom: dateOnly, effectiveUntil: dateOnly.optional() }).strict().refine((v) => !v.effectiveUntil || v.effectiveUntil >= v.effectiveFrom, 'effectiveUntil must not be before effectiveFrom');
+export const planUpdate = z.object({ name: z.string().trim().min(3).max(80).optional(), components: z.array(comp).min(1).max(30).optional(), overtimeRateMinorPerHour: minor.optional(), effectiveFrom: dateOnly.optional(), effectiveUntil: dateOnly.optional() }).strict().refine((v) => Object.keys(v).length > 0, 'Provide at least one field');
+export const planList = z.object({ ...listQueryShape, status: z.enum(['draft', 'active', 'retired']).optional() }).strict();
+export const assignPlanBody = z.object({ staffIds: z.array(objectId).min(1).max(200), effectiveFrom: dateOnly }).strict();
+export const runBody = z.object({ period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM') }).strict();
+export const runList = z.object({ ...listQueryShape, status: z.enum(['draft', 'calculated', 'underReview', 'approved', 'paid', 'cancelled']).optional(), period: z.string().regex(/^\d{4}-\d{2}$/).optional() }).strict();
+export const noteBody = z.object({ note: z.string().trim().max(300).optional() }).strict();
+export const cancelBody = z.object({ reason: z.string().trim().min(5).max(300) }).strict();
+export const paidBody = z.object({ paymentReference: z.string().trim().min(3).max(60) }).strict();
+export const adjustBody = z.object({ staffId: objectId, type: z.enum(['earning', 'deduction']), label: z.string().trim().min(3).max(60), amountMinor: minor.refine((n) => n > 0, 'Must be more than zero'), reason: z.string().trim().min(5).max(300) }).strict();
+export const adjustParams = z.object({ id: objectId, adjustmentId: objectId }).strict();
+export const recordList = z.object({ ...listQueryShape, payrollRunId: objectId.optional(), staffId: objectId.optional() }).strict();
+export const payslipQuery = z.object({ year: z.string().regex(/^\d{4}$/).optional() }).strict();
+export const payslipPdfQuery = z.object({ period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM') }).strict();
+export { idParams };
