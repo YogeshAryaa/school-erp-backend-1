@@ -28,7 +28,12 @@ const schema = z.object({
   SMS_PROVIDER: z.enum(['log']).default('log'),
   JOBS_ENABLED: z.enum(['true', 'false']).default('false'),
   JOBS_INTERVAL_SEC: z.coerce.number().int().min(15).max(3600).default(60),
-  MAIL_PROVIDER: z.enum(['log']).default('log'),
+  MAIL_PROVIDER: z.enum(['log', 'smtp']).default('log'),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
   PAYMENT_PROVIDER: z.enum(['mock', 'razorpay']).default('mock'),
   PAYMENT_WEBHOOK_SECRET: z.string().min(16).optional(),
   RAZORPAY_KEY_ID: z.string().optional(),
@@ -58,6 +63,9 @@ const schema = z.object({
   }
   if (v.NODE_ENV === 'production' && v.BCRYPT_ROUNDS < 10) {
     ctx.addIssue({ code: 'custom', path: ['BCRYPT_ROUNDS'], message: 'must be >= 10 in production' });
+  }
+  if (v.MAIL_PROVIDER === 'smtp' && !(v.SMTP_HOST && v.SMTP_USER && v.SMTP_PASSWORD && v.MAIL_FROM)) {
+    ctx.addIssue({ code: 'custom', path: ['MAIL_PROVIDER'], message: 'smtp needs SMTP_HOST, SMTP_USER, SMTP_PASSWORD and MAIL_FROM' });
   }
 });
 
