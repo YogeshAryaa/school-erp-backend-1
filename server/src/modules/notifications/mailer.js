@@ -12,6 +12,7 @@ const providers = {
       if (env.isProd) { logger.warn({ subject }, 'MAIL_PROVIDER=log in production: message NOT delivered'); return; }
       logger.info({ to, subject, text }, 'DEV mail (not sent)');
     },
+  },
   smtp: {
     async send({ to, subject, text }) {
       const transport = nodemailer.createTransport({
